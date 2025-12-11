@@ -1,125 +1,170 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>I Love U - Untuk Pacarku</title>
-  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&family=Poppins:wght@300;500&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <title>Dashboard Suhu 4 Sensor</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    :root{--pink1:#ffd1dc;--pink2:#ff9ac1;--card:#fff7fb}
-    *{box-sizing:border-box}
-    html,body{height:100%;margin:0;font-family:Poppins,system-ui,Arial}
-    body{
-      background:linear-gradient(135deg,var(--pink1),var(--pink2));
-      display:flex;align-items:center;justify-content:center;padding:40px;
-    }
-    .card{
-      width:900px;max-width:95%;background:var(--card);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,0.12);padding:36px;position:relative;
-    }
-    h1{font-family:'Dancing Script',cursive;font-size:48px;margin:0 0 6px;color:#b30059;text-align:center}
-    p.lead{text-align:center;margin:0 0 18px;color:#6b1032}
-    .choices{display:flex;gap:20px;justify-content:center;margin:16px 0 10px}
-    .btn{
-      padding:14px 28px;border-radius:999px;border:2px solid #fff;background:transparent;font-weight:600;cursor:pointer;transition:transform .12s ease,box-shadow .12s;box-shadow:0 6px 18px rgba(179,0,89,0.12);
-    }
-    .btn:active{transform:scale(.98)}
-    .iya{background:#ff6fa3;color:white;border-color:#ff6fa3;font-family:'Dancing Script',cursive;font-size:20px}
-    .tidak{background:transparent;color:#b30059}
-
-    /* area where iya button can move */
-    .stage{position:relative;height:180px}
-
-    .message{
-      margin-top:18px;padding:22px;border-radius:12px;background:linear-gradient(180deg,#fff,#fff0fc);border:1px solid rgba(179,0,89,0.06);color:#3b0630;display:none;line-height:1.6;white-space:pre-wrap;
+    body {
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(to bottom, #1e3c72, #2a5298);
+      font-family: Arial, sans-serif;
+      color: white;
+      text-align: center;
+      padding: 20px;
     }
 
-    .small{font-size:13px;color:#8a244a;text-align:center;margin-top:12px}
+    h1 { font-size: 2.2rem; margin-bottom: 10px; }
+    .thermometer { font-size: 5rem; animation: rise 3s ease-in-out infinite alternate; color: #ffdd57; margin-bottom: 10px; }
+    .fire { font-size: 3rem; color: #ff4500; animation: flicker 0.4s infinite; margin-bottom: 15px; }
 
-    @media (max-width:480px){h1{font-size:36px}.iya{font-size:18px}}
+    @keyframes rise { 0% { transform: translateY(0px); color: #00bfff; } 100% { transform: translateY(-15px); color: #ff0000; }}
+    @keyframes flicker { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.1); opacity: 0.8; } 100% { transform: scale(1); opacity: 1; }}
+
+    table {
+      margin: 20px auto;
+      border-collapse: collapse;
+      width: 95%;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+    }
+    th, td { border: 1px solid white; padding: 8px; }
+
+    canvas {
+      margin-top: 20px;
+      background: white;
+      border-radius: 10px;
+      padding: 10px;
+    }
   </style>
 </head>
 <body>
-  <div class="card" role="main">
-    <h1>I love u, pacarku 💕</h1>
-    <p class="lead">Kamu love aku egk? Pilih salah satu ya...</p>
+  <h1>Monitoring Suhu 4 Sensor</h1>
 
-    <div class="stage" id="stage">
-      <div class="choices">
-        <button id="iya" class="btn iya" aria-label="Iya">Iya</button>
-        <button id="tidak" class="btn tidak">Tidak</button>
-      </div>
-    </div>
+  <div class="thermometer"><i class="fa-solid fa-thermometer-full"></i></div>
+  <div class="fire"><i class="fa-solid fa-fire"></i></div>
 
-    <div id="message" class="message" aria-live="polite"></div>
-    <div class="small">(Kalau tombol <strong>Iya</strong> susah diklik, itu karena dia suka menghindar ;))</div>
+  <div class="suhu-display" id="suhuValue">Suhu Sensor: <br>
+    S1: <span id="s1">--</span> °C | 
+    S2: <span id="s2">--</span> °C | 
+    S3: <span id="s3">--</span> °C | 
+    S4: <span id="s4">--</span> °C
   </div>
 
+  <h2>Grafik Suhu 4 Sensor</h2>
+  <canvas id="chartSuhu" width="400" height="200"></canvas>
+
+  <h2>Tabel Data Suhu</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Waktu</th>
+        <th>S1 (°C)</th>
+        <th>S2 (°C)</th>
+        <th>S3 (°C)</th>
+        <th>S4 (°C)</th>
+      </tr>
+    </thead>
+    <tbody id="tabelBody"></tbody>
+  </table>
+
   <script>
-    const iya = document.getElementById('iya');
-    const tidak = document.getElementById('tidak');
-    const stage = document.getElementById('stage');
-    const msg = document.getElementById('message');
+    let waktuDetik = 0;
 
-    // pesan panjang yang muncul setelah memilih
-    const loveText = `Aku sayang banget sama kamu. Aku cinta kamu lebih dari kata-kata yang bisa diucapkan. Jangan merasa takut kalau aku marah atau ngambek, karena aku nggak pernah begitu—yang aku lakukan adalah selalu sabar dan memperhatikan kamu. Semoga kita selalu saling percaya, saling mendukung, dan langgeng sampai kapan pun. Terima kasih sudah ada di hidupku. ❤️\n\nSemoga hubungan kita selalu hangat, penuh tawa, dan selalu tumbuh bersama. Aku selalu buat kamu merasa aman, sayang.\n\n— Dari orang yang sayang kamu`;
+    let s1 = 20, s2 = 20, s3 = 20, s4 = 20;
 
-    // fungsi untuk menempatkan tombol 'iya' secara acak di dalam stage
-    function moveIyaAway() {
-      const rect = stage.getBoundingClientRect();
-      const btnRect = iya.getBoundingClientRect();
-      const padding = 10; // jarak dari tepi
-      const maxX = rect.width - btnRect.width - padding;
-      const maxY = rect.height - btnRect.height - padding;
-      // jika stage terlalu kecil, jangan pindah
-      if (maxX <= 0 || maxY <= 0) return;
-      const x = Math.floor(Math.random() * maxX) + padding;
-      const y = Math.floor(Math.random() * maxY) + padding;
-      iya.style.position = 'absolute';
-      iya.style.left = x + 'px';
-      iya.style.top = y + 'px';
-    }
+    const ctx = document.getElementById('chartSuhu').getContext('2d');
 
-    // pindahkan sekali tiap kali mouse mendekat
-    iya.addEventListener('mouseenter', (e) => {
-      moveIyaAway();
-    });
-    // juga jika user menyentuh layar mobile
-    iya.addEventListener('touchstart', (e) => {
-      moveIyaAway();
-      e.preventDefault();
-    }, {passive:false});
-
-    // jika kebetulan berhasil diklik tampilkan pesan juga
-    iya.addEventListener('click', (e) => {
-      showMessage('iya');
-    });
-
-    tidak.addEventListener('click', () => {
-      showMessage('tidak');
-    });
-
-    function showMessage(choice){
-      // tampilkan text panjang
-      msg.textContent = loveText;
-      msg.style.display = 'block';
-      msg.scrollIntoView({behavior:'smooth'});
-
-      // beri sedikit efek pada tombol
-      if(choice === 'tidak'){
-        tidak.disabled = true;
-        tidak.style.opacity = 0.6;
-        // tambahkan kalimat penenang di akhir untuk pilihan tidak
-        msg.textContent += "\n\nAku tahu kamu kek tai yang penting aku tetap sayang. Semoga kamu tau perasaanku ini tulus seperti bang tulus.";
-      } else {
-        iya.disabled = true; // kalau sudah ketemu
-        iya.style.opacity = 0.9;
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          { label: 'Sensor 1', data: [], borderWidth: 2 },
+          { label: 'Sensor 2', data: [], borderWidth: 2 },
+          { label: 'Sensor 3', data: [], borderWidth: 2 },
+          { label: 'Sensor 4', data: [], borderWidth: 2 }
+        ]
       }
+    });
+
+    function updateData() {
+      waktuDetik++;
+
+      // simulasi naik suhu
+      s1 += Math.floor(Math.random() * 3);
+      s2 += Math.floor(Math.random() * 3);
+      s3 += Math.floor(Math.random() * 3);
+      s4 += Math.floor(Math.random() * 3);
+
+      document.getElementById("s1").innerText = s1;
+      document.getElementById("s2").innerText = s2;
+      document.getElementById("s3").innerText = s3;
+      document.getElementById("s4").innerText = s4;
+
+      chart.data.labels.push(waktuDetik + " dtk");
+      chart.data.datasets[0].data.push(s1);
+      chart.data.datasets[1].data.push(s2);
+      chart.data.datasets[2].data.push(s3);
+      chart.data.datasets[3].data.push(s4);
+      chart.update();
+
+      const row = `<tr>
+        <td>${waktuDetik} dtk</td>
+        <td>${s1}</td>
+        <td>${s2}</td>
+        <td>${s3}</td>
+        <td>${s4}</td>
+      </tr>`;
+      document.getElementById("tabelBody").innerHTML += row;
     }
 
-    // agar iya mendapatkan posisi awal yang agak acak
-    window.addEventListener('load', () => setTimeout(moveIyaAway, 350));
-    // jaga posisi saat resize
-    window.addEventListener('resize', () => { iya.style.position='static'; setTimeout(moveIyaAway,200); });
+    setInterval(updateData, 1500);
+  </script>
+  
+  <!-- Firebase realtime listener -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA0omgb_3YBmBoYxGcsTgEaWusaiHROsMM",
+      authDomain: "projek-percobaan-kalor.firebaseapp.com",
+      databaseURL: "https://projek-percobaan-kalor-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "projek-percobaan-kalor",
+      storageBucket: "projek-percobaan-kalor.firebasestorage.app",
+      messagingSenderId: "761557935616",
+      appId: "1:761557935616:web:aa7968340fbfe90c369ae5",
+      measurementId: "G-9JSWYVCBMG"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    onValue(ref(db, "sensor"), (snap) => {
+      const d = snap.val();
+      if (!d) return;
+
+      const s1 = d.suhu1;
+      const s2 = d.suhu2;
+      const s3 = d.suhu3;
+      const s4 = d.suhu4;
+
+      // update display
+      document.getElementById("nilaiSuhu").innerText = s1 + " °C";
+
+      // grafik
+      const label = new Date().toLocaleTimeString();
+      chart.data.labels.push(label);
+      chart.data.datasets[0].data.push(s1);
+      chart.update();
+
+      // tabel
+      const row = `<tr><td>${label}</td><td>${s1}</td><td>${s2}</td><td>${s3}</td><td>${s4}</td></tr>`;
+      document.getElementById("tabelBody").innerHTML += row;
+    });
   </script>
 </body>
 </html>
