@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>I Love U - Untuk Pacarku</title>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&family=Poppins:wght@300;500&display=swap" rel="stylesheet">
+  <style>
+    :root{--pink1:#ffd1dc;--pink2:#ff9ac1;--card:#fff7fb}
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Poppins,system-ui,Arial}
+    body{
+      background:linear-gradient(135deg,var(--pink1),var(--pink2));
+      display:flex;align-items:center;justify-content:center;padding:40px;
+    }
+    .card{
+      width:900px;max-width:95%;background:var(--card);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,0.12);padding:36px;position:relative;
+    }
+    h1{font-family:'Dancing Script',cursive;font-size:48px;margin:0 0 6px;color:#b30059;text-align:center}
+    p.lead{text-align:center;margin:0 0 18px;color:#6b1032}
+    .choices{display:flex;gap:20px;justify-content:center;margin:16px 0 10px}
+    .btn{
+      padding:14px 28px;border-radius:999px;border:2px solid #fff;background:transparent;font-weight:600;cursor:pointer;transition:transform .12s ease,box-shadow .12s;box-shadow:0 6px 18px rgba(179,0,89,0.12);
+    }
+    .btn:active{transform:scale(.98)}
+    .iya{background:#ff6fa3;color:white;border-color:#ff6fa3;font-family:'Dancing Script',cursive;font-size:20px}
+    .tidak{background:transparent;color:#b30059}
+
+    /* area where iya button can move */
+    .stage{position:relative;height:180px}
+
+    .message{
+      margin-top:18px;padding:22px;border-radius:12px;background:linear-gradient(180deg,#fff,#fff0fc);border:1px solid rgba(179,0,89,0.06);color:#3b0630;display:none;line-height:1.6;white-space:pre-wrap;
+    }
+
+    .small{font-size:13px;color:#8a244a;text-align:center;margin-top:12px}
+
+    @media (max-width:480px){h1{font-size:36px}.iya{font-size:18px}}
+  </style>
+</head>
+<body>
+  <div class="card" role="main">
+    <h1>I love u, pacarku 💕</h1>
+    <p class="lead">Kamu love aku egk? Pilih salah satu ya...</p>
+
+    <div class="stage" id="stage">
+      <div class="choices">
+        <button id="iya" class="btn iya" aria-label="Iya">Iya</button>
+        <button id="tidak" class="btn tidak">Tidak</button>
+      </div>
+    </div>
+
+    <div id="message" class="message" aria-live="polite"></div>
+    <div class="small">(Kalau tombol <strong>Iya</strong> susah diklik, itu karena dia suka menghindar ;))</div>
+  </div>
+
+  <script>
+    const iya = document.getElementById('iya');
+    const tidak = document.getElementById('tidak');
+    const stage = document.getElementById('stage');
+    const msg = document.getElementById('message');
+
+    // pesan panjang yang muncul setelah memilih
+    const loveText = `Aku sayang banget sama kamu. Aku cinta kamu lebih dari kata-kata yang bisa diucapkan. Jangan merasa takut kalau aku marah atau ngambek, karena aku nggak pernah begitu—yang aku lakukan adalah selalu sabar dan memperhatikan kamu. Semoga kita selalu saling percaya, saling mendukung, dan langgeng sampai kapan pun. Terima kasih sudah ada di hidupku. ❤️\n\nSemoga hubungan kita selalu hangat, penuh tawa, dan selalu tumbuh bersama. Aku selalu buat kamu merasa aman, sayang.\n\n— Dari orang yang sayang kamu`;
+
+    // fungsi untuk menempatkan tombol 'iya' secara acak di dalam stage
+    function moveIyaAway() {
+      const rect = stage.getBoundingClientRect();
+      const btnRect = iya.getBoundingClientRect();
+      const padding = 10; // jarak dari tepi
+      const maxX = rect.width - btnRect.width - padding;
+      const maxY = rect.height - btnRect.height - padding;
+      // jika stage terlalu kecil, jangan pindah
+      if (maxX <= 0 || maxY <= 0) return;
+      const x = Math.floor(Math.random() * maxX) + padding;
+      const y = Math.floor(Math.random() * maxY) + padding;
+      iya.style.position = 'absolute';
+      iya.style.left = x + 'px';
+      iya.style.top = y + 'px';
+    }
+
+    // pindahkan sekali tiap kali mouse mendekat
+    iya.addEventListener('mouseenter', (e) => {
+      moveIyaAway();
+    });
+    // juga jika user menyentuh layar mobile
+    iya.addEventListener('touchstart', (e) => {
+      moveIyaAway();
+      e.preventDefault();
+    }, {passive:false});
+
+    // jika kebetulan berhasil diklik tampilkan pesan juga
+    iya.addEventListener('click', (e) => {
+      showMessage('iya');
+    });
+
+    tidak.addEventListener('click', () => {
+      showMessage('tidak');
+    });
+
+    function showMessage(choice){
+      // tampilkan text panjang
+      msg.textContent = loveText;
+      msg.style.display = 'block';
+      msg.scrollIntoView({behavior:'smooth'});
+
+      // beri sedikit efek pada tombol
+      if(choice === 'tidak'){
+        tidak.disabled = true;
+        tidak.style.opacity = 0.6;
+        // tambahkan kalimat penenang di akhir untuk pilihan tidak
+        msg.textContent += "\n\nAku tahu kamu kek tai yang penting aku tetap sayang. Semoga kamu tau perasaanku ini tulus seperti bang tulus.";
+      } else {
+        iya.disabled = true; // kalau sudah ketemu
+        iya.style.opacity = 0.9;
+      }
+    }
+
+    // agar iya mendapatkan posisi awal yang agak acak
+    window.addEventListener('load', () => setTimeout(moveIyaAway, 350));
+    // jaga posisi saat resize
+    window.addEventListener('resize', () => { iya.style.position='static'; setTimeout(moveIyaAway,200); });
+  </script>
+</body>
+</html>
